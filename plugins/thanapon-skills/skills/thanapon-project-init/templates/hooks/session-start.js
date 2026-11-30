@@ -15,16 +15,16 @@ const out = [];
 const branch = run('git branch --show-current');
 if (branch) {
   out.push('branch: ' + branch);
-  const last = run('git log -1 --pretty=%h\\ %s');
+  const last = run('git log -1 "--pretty=%h %s"');
   if (last) out.push('last commit: ' + last);
 }
 
 const changed = branch ? run('git diff --name-only HEAD~1') : '';
 const rules = [
-  [/test|spec/i, 'TESTING.md'],
-  [/dockerfile|k8s|deploy/i, 'DEPLOYMENT.md'],
-  [/api|routes/i, 'API.md'],
-  [/prisma|migrations|schema/i, 'DATABASE.md'],
+  [/test|spec/i, 'guides/TESTING.md'],
+  [/dockerfile|k8s|deploy/i, 'guides/DEPLOYMENT.md'],
+  [/api|routes/i, 'guides/API.md'],
+  [/prisma|migrations|schema/i, 'guides/DATABASE.md'],
 ];
 const suggested = new Set();
 for (const [re, doc] of rules) {
@@ -36,5 +36,7 @@ if (/prisma|migrations/i.test(changed)) out.push('warning: database changes dete
 if (fs.existsSync('.env.production')) out.push('environment: production config present. Changes need PR review');
 else if (fs.existsSync('.env.staging')) out.push('environment: staging config present. Test migrations on staging first, back up before deletes');
 else out.push('environment: development');
+
+if (fs.existsSync('docs/plan/roadmap.md')) out.push('status and next step: docs/plan/roadmap.md (read only if needed)');
 
 console.log(out.join('\n'));

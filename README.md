@@ -17,10 +17,10 @@ A container repo for the [Claude Code](https://code.claude.com) skills I build f
 
 | Skill | Purpose |
 |-------|---------|
-| `thanapon-idea-interview` | Turns a vague idea into a written brief (`idea-brief.md`) by interviewing you in rounds of numbered-option questions. |
+| `thanapon-idea-interview` | Turns a vague idea into a written brief (`docs/plan/brief.md`) by interviewing you in rounds of numbered-option questions. |
 | `thanapon-project-init` | Scaffolds a project with tiered context so Claude loads little at startup, and installs hooks that keep context under 150k tokens. |
 
-They work alone, but are designed as a pair: the interview writes `idea-brief.md`, and project init reads it to decide which files the project needs.
+They work alone, but are designed as a pair: the interview writes `docs/plan/brief.md`, and project init reads it to decide which files the project needs.
 
 ### thanapon-idea-interview
 
@@ -33,7 +33,7 @@ Maps the idea as a design tree and works through it in rounds. Each round asks e
 - It challenges vague words, flags contradictions by quoting both answers, and never leaves a rejection open.
 - Say `wrap up` at any time to stop and list what is unresolved. After about 15 questions with nothing open, it offers to wrap up.
 - It must cover: idea and goal, stack, features (must / should / later), user case scenarios (`User must be able to ... so that ...` with a testable `Done when:` line), plus data model, integrations, non-functional needs and deployment.
-- Output: `idea-brief.md` in the project root with the sections Idea and goal, Stack, Features, User case scenarios, Decisions log and Open questions. It writes nothing else and does not start project init.
+- Output: `docs/plan/brief.md` with the sections Idea and goal, Stack, Features, User case scenarios, Decisions log and Open questions. It writes nothing else and does not start project init.
 
 ### thanapon-project-init
 
@@ -41,9 +41,11 @@ Scaffolds a repo around three tiers of context, based on the method in [Stop Was
 
 | Tier | Content | Size | Loading |
 |------|---------|------|---------|
-| 1 | `CLAUDE.md`: project name, short purpose, critical rules, quick-start commands, emergency troubleshooting | under 800 tokens | always |
-| 2 | `docs/QUICK_REF.md`, `INDEX.md`, `API.md`, `DATABASE.md`, `TESTING.md`, `DEPLOYMENT.md` | 500-1,500 tokens each | only when the task needs it |
-| 3 | `docs/troubleshooting/*` and other long references | none at startup | never, linked only |
+| 1 | `CLAUDE.md`: purpose, context rules, critical rules, quick start, linked folder map and doc map | under 800 tokens | always |
+| 2 | `docs/INDEX.md`, `docs/QUICK_REF.md`, `docs/plan/`, `docs/guides/` | 500-1,500 tokens each | one at a time, when the task needs it |
+| 3 | `docs/reference/` | none at startup | only when the task is about it |
+
+The context rules are instructions Claude follows, not a hard block. Only the token guard blocks.
 
 It also installs a session-start hook and a token guard. Details are [below](#thanapon-project-init-in-detail).
 
@@ -147,7 +149,7 @@ Plugin skills are namespaced, so you invoke them as `thanapon-skills:thanapon-id
 
 - Method 1 and 2: `git pull`, then copy the folders again.
 - Method 3: `git pull`.
-- Method 4: `/plugin marketplace update thanapon-skills`.
+- Method 4: `/plugin marketplace update thanapon-skills`, then `/plugin update thanapon-skills@thanapon-skills`, then restart Claude Code.
 
 ### Verifying the install
 
@@ -156,7 +158,7 @@ Start Claude Code and type `/`. Both skill names should appear in the list. Chan
 ## Usage
 
 1. In a new, empty project folder, start Claude Code.
-2. Say "interview me about my idea", or type `/thanapon-idea-interview`. Answer each round by number. It saves `idea-brief.md`.
+2. Say "interview me about my idea", or type `/thanapon-idea-interview`. Answer each round by number. It saves `docs/plan/brief.md`.
 3. Say "init project", or type `/thanapon-project-init`. It reads the brief, asks which hook language you want, shows the files it plans to create, and waits for your confirmation before writing anything.
 4. Check the report it gives you: the created tree, the `CLAUDE.md` token estimate, the hook language, and the warn/block thresholds.
 
@@ -173,32 +175,40 @@ CLAUDE.md
 .claude/settings.json
 .claude/hooks/session-start.<js|sh|ps1>
 .claude/hooks/token-guard.<js|sh|ps1>
-docs/QUICK_REF.md
 docs/INDEX.md
-docs/troubleshooting/common-errors.md
+docs/QUICK_REF.md
+docs/plan/brief.md                          what to build
+docs/plan/roadmap.md                        status and build order
+docs/reference/troubleshooting/common-errors.md
 ```
 
-Only when the project needs them (decided from `idea-brief.md`, or by asking):
+Only when the project needs them (decided from the brief, or by asking):
 
 | File | Created when |
 |------|--------------|
-| `docs/API.md` | the project has an API or backend routes |
-| `docs/DATABASE.md`, `docs/troubleshooting/database.md` | the project has a database |
-| `docs/TESTING.md` | the project has a test framework |
-| `docs/DEPLOYMENT.md` | the project has a deploy target |
-| `docs/troubleshooting/performance.md` | performance is a stated concern |
+| `docs/guides/API.md` | the project has an API or backend routes |
+| `docs/guides/DATABASE.md`, `docs/reference/troubleshooting/database.md` | the project has a database |
+| `docs/guides/TESTING.md` | the project has a test framework |
+| `docs/guides/DEPLOYMENT.md` | the project has a deploy target |
+| `docs/reference/troubleshooting/performance.md` | performance is a stated concern |
+
+It also proposes source folders for your stack.
+
+### Existing projects
+
+Run project init in a project that already has files (including one set up by version 1.0.0) and it proposes a move table into `plan/`, `guides/` and `reference/`. Nothing moves until you confirm.
 
 ### CLAUDE.md structure
 
-Order matters: critical rules sit near the top. Sections are overview, tech line, critical rules, quick start, a short troubleshooting table, key files, and where to find more. Full API, schema and architecture references are linked, never inlined.
+In order: overview and tech line, context rules (what not to read), critical rules, quick start, a folder map linking every project folder, a doc table with "Read when" for each doc, and a short troubleshooting table. API, schema and architecture detail is linked, never inlined.
 
 ### Session-start hook
 
-Runs when a session starts. Prints the git branch and last commit, suggests the relevant doc based on files changed since the previous commit (only if that doc exists), warns about database changes, and notes whether the project looks like production, staging or development from `.env.production` / `.env.staging`.
+Runs when a session starts. Prints the git branch and last commit, suggests the relevant doc based on files changed since the previous commit (only if that doc exists), points to `docs/plan/roadmap.md`, warns about database changes, and notes whether the project looks like production, staging or development from `.env.production` / `.env.staging`.
 
 ### Verification
 
-After writing files, the skill tests the token guard with a generated payload, estimates `CLAUDE.md` startup tokens (word count of the first 200 lines times 0.75, target under 800, ceiling 1,000), and checks that every link in `CLAUDE.md` and `INDEX.md` points to a file that exists.
+After writing files, the skill tests the token guard with a generated payload, estimates `CLAUDE.md` startup tokens (characters divided by 4, target under 800, ceiling 1,000), checks that the folder map covers every folder, and checks that every link points to something that exists.
 
 ## Token guard
 

@@ -16,10 +16,10 @@ fi
 suggest() { # pattern, doc
   if echo "$changed" | grep -Eiq "$1" && [ -f "docs/$2" ]; then echo "suggested doc: docs/$2"; fi
 }
-suggest 'test|spec' TESTING.md
-suggest 'dockerfile|k8s|deploy' DEPLOYMENT.md
-suggest 'api|routes' API.md
-suggest 'prisma|migrations|schema' DATABASE.md
+suggest 'test|spec' guides/TESTING.md
+suggest 'dockerfile|k8s|deploy' guides/DEPLOYMENT.md
+suggest 'api|routes' guides/API.md
+suggest 'prisma|migrations|schema' guides/DATABASE.md
 if echo "$changed" | grep -Eiq 'prisma|migrations'; then
   echo "warning: database changes detected, review migrations before deploying"
 fi
@@ -31,4 +31,5 @@ elif [ -f .env.staging ]; then
 else
   echo "environment: development"
 fi
+if [ -f docs/plan/roadmap.md ]; then echo "status and next step: docs/plan/roadmap.md (read only if needed)"; fi
 exit 0

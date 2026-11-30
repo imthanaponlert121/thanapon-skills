@@ -1,5 +1,7 @@
 # Quick Reference
 
+Read when you need a command or a stack detail that CLAUDE.md does not cover.
+
 ## Commands
 ### Development
 ```
@@ -14,23 +16,7 @@
 {{DEPLOY_COMMANDS: omit section if no deploy target}}
 ```
 
-## Common Issues
-| Problem | Fix |
-|---------|-----|
-{{COMMON_ISSUE_ROWS}}
-
 ## Tech Stack
 | Layer | Technology |
 |-------|------------|
 {{STACK_ROWS}}
-
-## Project Structure
-```
-{{STRUCTURE_TREE}}
-```
-
-## Critical Rules
-{{CHECKLIST: "✓ do" and "✗ don't" items}}
-
-## Full Docs
-{{DOC_LINKS}}

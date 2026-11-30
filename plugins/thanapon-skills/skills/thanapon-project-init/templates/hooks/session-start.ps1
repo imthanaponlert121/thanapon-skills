@@ -13,10 +13,10 @@ if ($branch) {
 }
 
 $rules = @(
-    @('test|spec', 'TESTING.md'),
-    @('dockerfile|k8s|deploy', 'DEPLOYMENT.md'),
-    @('api|routes', 'API.md'),
-    @('prisma|migrations|schema', 'DATABASE.md')
+    @('test|spec', 'guides/TESTING.md'),
+    @('dockerfile|k8s|deploy', 'guides/DEPLOYMENT.md'),
+    @('api|routes', 'guides/API.md'),
+    @('prisma|migrations|schema', 'guides/DATABASE.md')
 )
 foreach ($r in $rules) {
     if ($changed -match $r[0] -and (Test-Path -LiteralPath (Join-Path 'docs' $r[1]))) {
@@ -33,5 +33,8 @@ if (Test-Path -LiteralPath '.env.production') {
     Write-Output 'environment: staging config present. Test migrations on staging first, back up before deletes'
 } else {
     Write-Output 'environment: development'
+}
+if (Test-Path -LiteralPath 'docs/plan/roadmap.md') {
+    Write-Output 'status and next step: docs/plan/roadmap.md (read only if needed)'
 }
 exit 0

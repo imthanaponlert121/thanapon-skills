@@ -1,6 +1,6 @@
 ---
 name: thanapon-idea-interview
-description: Relentless interview that turns a vague project idea into a clear, written brief (idea-brief.md). Use when the user has a new project idea, says "interview me", or before running thanapon-project-init. Questions are answered by option number.
+description: Relentless interview that turns a vague project idea into a clear, written brief (docs/plan/brief.md). Use when the user has a new project idea, says "interview me", or before running thanapon-project-init. Questions are answered by option number.
 ---
 
 Interview the user until the idea is fully clear, even if they start with one vague sentence. Every question has **numbered options** and the user answers with **numbers**.
@@ -33,7 +33,7 @@ Map the idea as a **design tree**: every decision branches into decisions that h
 2. **Facts are your job, not the user's.** If files, tools or the environment can answer a question, look it up yourself (use a sub-agent if the search is big) instead of asking. Never block the round on it; only dependent questions wait.
 3. **Be relentless.** Challenge vague words ("fast", "simple", "users"), walk every branch, and flag contradictions with earlier answers by quoting both.
 4. **Escape word.** If the user says `wrap up`, stop and go to Finish immediately, listing unresolved items under Open questions. After ~15 questions with no branch left open, offer to wrap up.
-5. Do not scaffold, write code or create files other than the final brief.
+5. Do not scaffold, write code or create files other than the final brief (and the `docs/plan/` folder that holds it).
 
 ## Must cover (at least)
 
@@ -52,6 +52,6 @@ The session is done when the frontier is empty: every branch visited, nothing si
 
 1. Read back a short summary of every section.
 2. Ask: `1. Looks right, write it  2. Change something` (type what).
-3. On 1, write `idea-brief.md` in the project root with these sections:
+3. On 1, write `docs/plan/brief.md`, creating the folders if needed. If that file already exists, ask whether to update or replace it. Use these sections:
    `# Idea and goal`, `# Stack` (including the API / database / tests / deploy target answers), `# Features` (Must / Should / Later), `# User case scenarios`, `# Decisions log` (decision - reason), `# Open questions`.
-4. Tell the user the next step: run `thanapon-project-init`, which reads `idea-brief.md`. Do not start it yourself.
+4. Tell the user the next step: run `thanapon-project-init`, which reads `docs/plan/brief.md`. Do not start it yourself.

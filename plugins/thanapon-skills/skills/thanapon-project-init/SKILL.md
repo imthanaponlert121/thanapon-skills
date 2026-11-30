@@ -7,48 +7,83 @@ description: Initialize a new project repo for Claude with tiered context (small
 
 Scaffold a repo so Claude loads about 800 tokens at startup, reads docs only when the task needs them, and can never run past 150k tokens of context. The method is the tiered context approach from "Stop Wasting Tokens: How to Optimize Claude Code Context by 60%" (Jpranav, Medium). Everything not in that method is out of scope, except the token guard.
 
+Tiering only works if the project itself says what not to read. So every project gets physical folders per tier, read rules in `CLAUDE.md`, and a linked map of every folder.
+
 Templates live in `templates/` next to this file. Copy hook scripts and settings templates exactly as they are. Never rewrite them from memory.
 
 ## Tiers
 
 | Tier | Content | Size | Loading |
 |------|---------|------|---------|
-| 1 | `CLAUDE.md`: project name, 50-100 word purpose, critical rules, quick-start commands, emergency troubleshooting | under 800 tokens | always |
-| 2 | `docs/QUICK_REF.md`, `INDEX.md`, `API.md`, `DATABASE.md`, `TESTING.md`, `DEPLOYMENT.md` | 500-1,500 tokens each | only when the task needs it |
-| 3 | `docs/troubleshooting/*`, long references, changelogs, generated docs | 0 at startup | never, linked only |
+| 1 | `CLAUDE.md`: purpose, context rules, critical rules, quick start, folder map, doc map | under 800 tokens | always |
+| 2 | `docs/INDEX.md`, `docs/QUICK_REF.md`, `docs/plan/`, `docs/guides/` | 500-1,500 tokens each | one at a time, when the task needs it |
+| 3 | `docs/reference/` (troubleshooting, long references, old plans, generated docs) | 0 at startup | only when the task is about it |
+
+Never use `@path` imports in `CLAUDE.md`: an import loads the file at startup. Use normal markdown links.
+
+## Layout
+
+```
+CLAUDE.md
+docs/
+  INDEX.md
+  QUICK_REF.md
+  plan/        brief.md (what to build), roadmap.md (status, build order)
+  guides/      API.md, DATABASE.md, TESTING.md, DEPLOYMENT.md
+  reference/   troubleshooting/
+<source folders for the stack, for example app/ or src/, tests/, scripts/>
+.claude/       settings.json, hooks/
+```
+
+Put new documents in `plan/`, `guides/` or `reference/`, not loose in `docs/` or the project root.
 
 ## Step 1: Gather input
 
-1. If `idea-brief.md` exists in the project root (from `thanapon-idea-interview`), read it. Otherwise ask, one question at a time with options: project name, one-paragraph purpose, stack, and whether it has an API, a database, tests, a deploy target.
+1. Read `docs/plan/brief.md` (from `thanapon-idea-interview`) if it exists. If there is an older `idea-brief.md` in the root, read it and move it to `docs/plan/brief.md` after the Step 2 confirmation. Otherwise ask, one question at a time with options: project name, one-paragraph purpose, stack, and whether it has an API, a database, tests, a deploy target.
 2. Ask which hook language to use, with these options: bash (mac/Linux, needs `jq`), PowerShell (Windows), Node (mac and Windows, needs Node installed). If the user works on both mac and Windows, suggest Node.
-3. Check the target folder. Never overwrite an existing file. Merge into an existing `.claude/settings.json` instead of replacing it.
+3. List the folders already there. If the project already has code or docs beyond the brief, follow "Existing projects" below. Never overwrite an existing file without asking. Merge into an existing `.claude/settings.json` instead of replacing it.
 
 ## Step 2: Decide the file set (adaptive)
 
-Always create: `CLAUDE.md`, `docs/QUICK_REF.md`, `docs/INDEX.md`, `docs/troubleshooting/common-errors.md`, `.claude/settings.json`, `.claude/hooks/session-start.<ext>`, `.claude/hooks/token-guard.<ext>`.
+Always create: `CLAUDE.md`, `docs/INDEX.md`, `docs/QUICK_REF.md`, `docs/plan/brief.md` (unless it exists or is being moved), `docs/plan/roadmap.md`, `docs/reference/troubleshooting/common-errors.md`, `.claude/settings.json`, `.claude/hooks/session-start.<ext>`, `.claude/hooks/token-guard.<ext>`.
 
 Create only when the project needs it:
-- `docs/API.md`: it has an API or backend routes
-- `docs/DATABASE.md` and `docs/troubleshooting/database.md`: it has a database
-- `docs/TESTING.md`: it has a test framework
-- `docs/DEPLOYMENT.md`: it has a deploy target
-- `docs/troubleshooting/performance.md`: performance is a stated concern
+- `docs/guides/API.md`: it has an API or backend routes
+- `docs/guides/DATABASE.md` and `docs/reference/troubleshooting/database.md`: it has a database
+- `docs/guides/TESTING.md`: it has a test framework
+- `docs/guides/DEPLOYMENT.md`: it has a deploy target
+- `docs/reference/troubleshooting/performance.md`: performance is a stated concern
 
-Show the proposed tree and ask `y/n` before writing anything.
+Source folders: propose the usual ones for the stack. Do not write source code. If the stack has a generator that needs an empty folder (for example `create-next-app`), leave source folders to it and say so. Put a `.gitkeep` in a folder that would otherwise be empty.
+
+Show the proposed tree and ask `y/n` before writing or moving anything.
 
 ## Step 3: Write the files
 
 Fill every `{{PLACEHOLDER}}` in the templates from the brief or the user's answers. Leave no placeholder in the output. If a value is unknown, ask or drop the line.
 
 CLAUDE.md rules:
-- Keep this order: overview, tech line, critical rules, quick start, troubleshooting table, key files, where to find more.
-- Critical rules go at the top and are numbered. Base set to adapt: never commit secrets, run tests before committing, never force-push to main, review database migrations before deploying, run type checks. Drop rules that do not apply. Add this rule: "Context is limited to 150k tokens by .claude/hooks/token-guard. Run /compact when warned."
-- Do not put full API, schema or architecture references in CLAUDE.md. Link to the doc instead.
-- Do not duplicate troubleshooting across files. Keep the table short (4-5 rows) and link to the full doc.
-- Link only to docs that exist.
+- Keep the template's section order. Copy the Context Rules word for word.
+- Critical rules are numbered. Base set to adapt: never commit secrets, run tests before committing, never force-push to main, review database migrations before deploying, run type checks. Drop rules that do not apply. Add this rule: "Context is limited to 150k tokens by .claude/hooks/token-guard. Run /compact when warned."
+- Folder Map: one row, with a link, for **every** project folder, including nested ones such as `docs/plan/`, `docs/guides/` and `app/routes/`. Skip only generated, vendor and tool folders (`.git`, `node_modules`, `.venv`, `__pycache__`, `.pytest_cache`, `dist`, `build`). List `.claude/` as one row.
+- If that is more than about 25 rows, keep the top two levels in `CLAUDE.md`, write a `README.md` in each folder that has deeper ones listing and linking them, and link the row to that README. Never put a README inside `.claude/`.
+- Docs table: one row, with a link, for every doc in `docs/plan/` and `docs/guides/`, plus `docs/INDEX.md` and `docs/QUICK_REF.md`, each with a specific "Read when". Files in `docs/reference/` are linked from `docs/INDEX.md` only.
+- Do not put API, schema or architecture detail in CLAUDE.md. Link to the doc.
+- Each fact lives in one file. Do not copy rules or tables between `CLAUDE.md`, `QUICK_REF.md` and guides.
+- Link only to things that exist.
 
-Tier 2 docs: one topic each, 500-1,500 tokens, from `templates/docs/TOPIC.md`. `QUICK_REF.md` and `INDEX.md` use their own templates.
-Tier 3 docs: from `templates/docs/troubleshooting/TOPIC.md`.
+Other docs: `INDEX.md`, `QUICK_REF.md` and `plan/*.md` use their own templates. Guides use `templates/docs/TOPIC.md`. Troubleshooting uses `templates/docs/troubleshooting/TOPIC.md`.
+
+## Existing projects
+
+Use this when the project already has files, including one set up by an earlier version of this skill.
+
+1. List folders and docs by name and size. Read only headings or the first lines, enough to classify each doc.
+2. Propose a move table (old path, new path): requirements go to `docs/plan/brief.md`; development plans and status (such as `docs/PLAN.md`) to `docs/plan/roadmap.md`; how-to docs to `docs/guides/`; troubleshooting and old notes to `docs/reference/`. `README.md`, `LICENSE`, `CONTRIBUTING.md` and source code stay where they are.
+3. Wait for `y/n`. Move with `git mv` for tracked files, plain move otherwise. Never delete or merge content without asking.
+4. Fix every link and path that pointed at a moved file, including in code comments and hooks.
+5. If `CLAUDE.md` exists, show the new version and ask before replacing it. Keep the project's own rules.
+6. Replace the installed session-start hook with the current template, after asking if it was edited.
 
 ## Step 4: Install hooks
 
@@ -70,10 +105,11 @@ Limits to state to the user: a hook cannot shrink context, and one large tool re
 
 1. Pipe a sample hook payload into the installed `token-guard` and confirm exit code 0 under the limit, exit code 2 at or above it. Build the payload from a temporary transcript file.
 2. If the settings command uses `$CLAUDE_PROJECT_DIR` and the test fails on the user's shell, switch the command to a path relative to the project root and re-test.
-3. Estimate CLAUDE.md startup tokens: word count of the first 200 lines times 0.75. Target under 800, hard ceiling 1,000. Trim if over.
-4. Confirm every link in CLAUDE.md and INDEX.md points to a file that exists.
-5. If `git` is available and the folder is not a repo, offer `git init`.
+3. Estimate CLAUDE.md startup tokens as characters divided by 4. Target under 800, hard ceiling 1,000. If over, shorten descriptions and troubleshooting first; never drop folder rows or context rules.
+4. List the real folders with a command and compare against the Folder Map. Every folder must be covered, directly or through a folder README.
+5. Confirm every link in CLAUDE.md, INDEX.md and folder READMEs points to something that exists, and that no `{{` placeholder or `@` import remains.
+6. If `git` is available and the folder is not a repo, offer `git init`.
 
 ## Step 6: Report
 
-Give: the created tree, the CLAUDE.md token estimate, the hook language chosen, the warn/block thresholds, and anything that failed verification. Do not paste file contents.
+Give: the created tree, any files moved, the CLAUDE.md token estimate, the hook language chosen, the warn/block thresholds, and anything that failed verification. Say that the context rules are instructions Claude follows, not a hard block, and that tiering does not shrink the system prompt, tools or plugins loaded before any file is read. Do not paste file contents.
