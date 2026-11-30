@@ -1,0 +1,13 @@
+{
+  "name": "thanapon-skills",
+  "owner": {
+    "name": "Thanapon"
+  },
+  "plugins": [
+    {
+      "name": "thanapon-skills",
+      "source": "./plugins/thanapon-skills",
+      "description": "Thanapon's personal collection of Claude Code skills"
+    }
+  ]
+}
