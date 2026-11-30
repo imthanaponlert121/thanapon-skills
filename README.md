@@ -1,55 +1,267 @@
 # thanapon-skills
 
-A container repo for the Claude Code skills I build. Everything ships as one plugin, so a single install gives you every skill.
+A container repo for the [Claude Code](https://code.claude.com) skills I build for my own workflow. Every skill lives in one place and can be installed manually, by symlink, or as a plugin.
+
+- [Skills](#skills)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [thanapon-project-init in detail](#thanapon-project-init-in-detail)
+- [Token guard](#token-guard)
+- [Repository layout](#repository-layout)
+- [Adding a skill](#adding-a-skill)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
 
 ## Skills
 
-| Skill | What it does |
-|-------|--------------|
-| `thanapon-idea-interview` | Interviews you one question at a time (answer `y`, `n` or a letter) until the idea, goal, stack, features and user scenarios are fully clear, then writes `idea-brief.md`. |
-| `thanapon-project-init` | Scaffolds a repo with tiered context so Claude loads little at startup: a small `CLAUDE.md` (always loaded), `docs/` files (read on demand) and `docs/troubleshooting/` (linked only). Installs hooks that report session status and keep context under 150k tokens. Based on [Stop Wasting Tokens: How to Optimize Claude Code Context by 60%](https://medium.com/@jpranav97/stop-wasting-tokens-how-to-optimize-claude-code-context-by-60-bfad6fd477e5). |
+| Skill | Purpose |
+|-------|---------|
+| `thanapon-idea-interview` | Turns a vague idea into a written brief (`idea-brief.md`) by interviewing you in rounds of numbered-option questions. |
+| `thanapon-project-init` | Scaffolds a project with tiered context so Claude loads little at startup, and installs hooks that keep context under 150k tokens. |
 
-## Install
+They work alone, but are designed as a pair: the interview writes `idea-brief.md`, and project init reads it to decide which files the project needs.
 
-In Claude Code:
+### thanapon-idea-interview
+
+Maps the idea as a design tree and works through it in rounds. Each round asks every question whose prerequisites are already settled, usually 2-5 at once.
+
+- Every question has numbered options, plus a final "Other - type your own".
+- You answer compactly by number, for example `1:2, 2:1, 3: needs offline mode`. Reply `ok` or `all recommended` to accept every recommendation in the round.
+- Recommendations are hidden on goal and scope questions so they don't anchor you, and shown on stack and technical questions.
+- Facts the project files can answer are looked up, not asked.
+- It challenges vague words, flags contradictions by quoting both answers, and never leaves a rejection open.
+- Say `wrap up` at any time to stop and list what is unresolved. After about 15 questions with nothing open, it offers to wrap up.
+- It must cover: idea and goal, stack, features (must / should / later), user case scenarios (`User must be able to ... so that ...` with a testable `Done when:` line), plus data model, integrations, non-functional needs and deployment.
+- Output: `idea-brief.md` in the project root with the sections Idea and goal, Stack, Features, User case scenarios, Decisions log and Open questions. It writes nothing else and does not start project init.
+
+### thanapon-project-init
+
+Scaffolds a repo around three tiers of context, based on the method in [Stop Wasting Tokens: How to Optimize Claude Code Context by 60%](https://medium.com/@jpranav97/stop-wasting-tokens-how-to-optimize-claude-code-context-by-60-bfad6fd477e5).
+
+| Tier | Content | Size | Loading |
+|------|---------|------|---------|
+| 1 | `CLAUDE.md`: project name, short purpose, critical rules, quick-start commands, emergency troubleshooting | under 800 tokens | always |
+| 2 | `docs/QUICK_REF.md`, `INDEX.md`, `API.md`, `DATABASE.md`, `TESTING.md`, `DEPLOYMENT.md` | 500-1,500 tokens each | only when the task needs it |
+| 3 | `docs/troubleshooting/*` and other long references | none at startup | never, linked only |
+
+It also installs a session-start hook and a token guard. Details are [below](#thanapon-project-init-in-detail).
+
+## Requirements
+
+- [Claude Code](https://code.claude.com), a recent version.
+- `git`, to clone this repo.
+- For `thanapon-project-init` hooks, one of:
+  - Node.js, for the Node hooks (works on macOS, Linux and Windows)
+  - `bash` and `jq`, for the bash hooks (macOS and Linux)
+  - Windows PowerShell or `pwsh`, for the PowerShell hooks (Windows)
+
+You choose the hook language when you run project init.
+
+## Installation
+
+Pick one method. Manual copy is the simplest and does not need the plugin marketplace.
+
+Clone the repo:
 
 ```
-/plugin marketplace add <github-username>/thanapon-skills
+git clone https://github.com/imthanaponlert121/thanapon-skills.git
+cd thanapon-skills
+```
+
+The skills are the two folders under `plugins/thanapon-skills/skills/`. Each is a self-contained skill directory with a `SKILL.md`.
+
+### Method 1: Manual copy, all projects (recommended)
+
+Skills in `~/.claude/skills/` are available in every project on your machine.
+
+macOS / Linux:
+
+```
+mkdir -p ~/.claude/skills
+cp -R plugins/thanapon-skills/skills/* ~/.claude/skills/
+```
+
+Windows (PowerShell):
+
+```
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
+Copy-Item "plugins\thanapon-skills\skills\*" "$env:USERPROFILE\.claude\skills" -Recurse -Force
+```
+
+Copy the whole folder, including `templates/` inside `thanapon-project-init`. The skill reads its templates from there.
+
+### Method 2: Manual copy, one project only
+
+Skills in a project's `.claude/skills/` apply to that project only, and can be committed with it.
+
+macOS / Linux:
+
+```
+mkdir -p /path/to/your-project/.claude/skills
+cp -R plugins/thanapon-skills/skills/* /path/to/your-project/.claude/skills/
+```
+
+Windows (PowerShell):
+
+```
+New-Item -ItemType Directory -Force "C:\path\to\your-project\.claude\skills" | Out-Null
+Copy-Item "plugins\thanapon-skills\skills\*" "C:\path\to\your-project\.claude\skills" -Recurse -Force
+```
+
+### Method 3: Symlink (updates with `git pull`)
+
+Link each skill folder instead of copying it, so pulling the repo updates your installed skills. Claude Code follows symlinked skill folders.
+
+macOS / Linux:
+
+```
+mkdir -p ~/.claude/skills
+ln -s "$PWD/plugins/thanapon-skills/skills/thanapon-idea-interview" ~/.claude/skills/thanapon-idea-interview
+ln -s "$PWD/plugins/thanapon-skills/skills/thanapon-project-init" ~/.claude/skills/thanapon-project-init
+```
+
+Windows (PowerShell, run as Administrator or with Developer Mode on):
+
+```
+$skills = "$env:USERPROFILE\.claude\skills"
+New-Item -ItemType Directory -Force $skills | Out-Null
+New-Item -ItemType SymbolicLink -Path "$skills\thanapon-idea-interview" -Target "$PWD\plugins\thanapon-skills\skills\thanapon-idea-interview"
+New-Item -ItemType SymbolicLink -Path "$skills\thanapon-project-init" -Target "$PWD\plugins\thanapon-skills\skills\thanapon-project-init"
+```
+
+If creating links fails on Windows, use Method 1 instead.
+
+### Method 4: Plugin marketplace (optional)
+
+This repo is also a Claude Code plugin marketplace. In Claude Code:
+
+```
+/plugin marketplace add imthanaponlert121/thanapon-skills
 /plugin install thanapon-skills@thanapon-skills
 ```
 
-To test from a local clone, use the folder path instead of `<github-username>/thanapon-skills`.
+Plugin skills are namespaced, so you invoke them as `thanapon-skills:thanapon-idea-interview` and `thanapon-skills:thanapon-project-init`. Manually installed skills use the plain names.
 
-Update later with `/plugin marketplace update thanapon-skills`.
+### Updating
+
+- Method 1 and 2: `git pull`, then copy the folders again.
+- Method 3: `git pull`.
+- Method 4: `/plugin marketplace update thanapon-skills`.
+
+### Verifying the install
+
+Start Claude Code and type `/`. Both skill names should appear in the list. Changes under `~/.claude/skills/` are normally picked up without a restart. If a skill does not show up, restart Claude Code, especially if you just created the `skills` folder.
 
 ## Usage
 
-1. Run the interview: say "interview me about my idea". It saves `idea-brief.md`.
-2. Initialize the project: say "init project". It reads the brief, asks which hook language you want (bash, PowerShell or Node), and builds the structure.
+1. In a new, empty project folder, start Claude Code.
+2. Say "interview me about my idea", or type `/thanapon-idea-interview`. Answer each round by number. It saves `idea-brief.md`.
+3. Say "init project", or type `/thanapon-project-init`. It reads the brief, asks which hook language you want, shows the files it plans to create, and waits for your confirmation before writing anything.
+4. Check the report it gives you: the created tree, the `CLAUDE.md` token estimate, the hook language, and the warn/block thresholds.
 
-## Token guard (thanapon-project-init)
+Project init never overwrites an existing file, and merges into an existing `.claude/settings.json`.
 
-- Warns at 100k and 130k tokens of context, blocks new prompts and tool calls at 150k. `/compact` and `/clear` are always allowed.
-- Logs usage to `.claude/token-log.jsonl` and shows it in the status line.
-- Set `CLAUDE_TOKEN_LIMIT` to change the limit.
-- A hook cannot shrink context. One large tool result can pass the limit inside a single turn before any hook runs.
-- Hook requirements: bash needs `jq`, Node needs Node installed, PowerShell needs Windows PowerShell or `pwsh`.
+## thanapon-project-init in detail
+
+### What gets created
+
+Always:
+
+```
+CLAUDE.md
+.claude/settings.json
+.claude/hooks/session-start.<js|sh|ps1>
+.claude/hooks/token-guard.<js|sh|ps1>
+docs/QUICK_REF.md
+docs/INDEX.md
+docs/troubleshooting/common-errors.md
+```
+
+Only when the project needs them (decided from `idea-brief.md`, or by asking):
+
+| File | Created when |
+|------|--------------|
+| `docs/API.md` | the project has an API or backend routes |
+| `docs/DATABASE.md`, `docs/troubleshooting/database.md` | the project has a database |
+| `docs/TESTING.md` | the project has a test framework |
+| `docs/DEPLOYMENT.md` | the project has a deploy target |
+| `docs/troubleshooting/performance.md` | performance is a stated concern |
+
+### CLAUDE.md structure
+
+Order matters: critical rules sit near the top. Sections are overview, tech line, critical rules, quick start, a short troubleshooting table, key files, and where to find more. Full API, schema and architecture references are linked, never inlined.
+
+### Session-start hook
+
+Runs when a session starts. Prints the git branch and last commit, suggests the relevant doc based on files changed since the previous commit (only if that doc exists), warns about database changes, and notes whether the project looks like production, staging or development from `.env.production` / `.env.staging`.
+
+### Verification
+
+After writing files, the skill tests the token guard with a generated payload, estimates `CLAUDE.md` startup tokens (word count of the first 200 lines times 0.75, target under 800, ceiling 1,000), and checks that every link in `CLAUDE.md` and `INDEX.md` points to a file that exists.
+
+## Token guard
+
+Installed by `thanapon-project-init` into each project. It tracks how large the context is and enforces a hard limit.
+
+| Context size | Behavior |
+|--------------|----------|
+| under 100k | silent |
+| 100k and above | notice shown to you |
+| 130k and above | stronger warning |
+| 150k and above | new prompts and tool calls are blocked until you run `/compact` or `/clear` |
+
+- Current context is read from the session transcript as input + cache creation + cache read + output tokens of the latest response. Subagent traffic is ignored.
+- Each prompt's count is appended to `.claude/token-log.jsonl`.
+- The status line shows live usage against the limit.
+- `/compact` and `/clear` are always allowed through.
+- Set the `CLAUDE_TOKEN_LIMIT` environment variable to change the 150k limit.
+- It runs from `UserPromptSubmit` and `PreToolUse` hooks, registered in `.claude/settings.json`. Copying the scripts alone does nothing; they must be registered.
+
+Limits you should know about:
+
+- A hook cannot shrink context. One large tool result can push a single turn past 150k before any hook runs.
+- The bash version needs `jq`. Without it the hook reports an error and does not enforce the limit.
+- The PowerShell scripts have not been tested on every Windows setup. If a hook command fails because `$CLAUDE_PROJECT_DIR` does not expand in your shell, switch the command in `.claude/settings.json` to a path relative to the project root.
 
 ## Repository layout
 
 ```
-.claude-plugin/marketplace.json
+.claude-plugin/marketplace.json            marketplace manifest (Method 4)
 plugins/thanapon-skills/
-├── .claude-plugin/plugin.json
+├── .claude-plugin/plugin.json             plugin manifest
 └── skills/
-    ├── thanapon-idea-interview/SKILL.md
+    ├── thanapon-idea-interview/
+    │   └── SKILL.md
     └── thanapon-project-init/
         ├── SKILL.md
-        └── templates/        CLAUDE.md, docs, hooks (bash, PowerShell, Node), settings
+        └── templates/
+            ├── CLAUDE.md                  tier 1 template
+            ├── docs/                      tier 2 and tier 3 templates
+            ├── hooks/                     session-start and token-guard (js, sh, ps1)
+            └── settings/                  settings.json per hook language
+LICENSE
+README.md
 ```
 
-To add a skill, create `plugins/thanapon-skills/skills/<skill-name>/SKILL.md` with `name` and `description` frontmatter.
+## Adding a skill
+
+1. Create `plugins/thanapon-skills/skills/<skill-name>/SKILL.md`.
+2. Start the file with frontmatter containing `name` (matching the folder) and `description` (what it does and when to use it).
+3. Put any supporting files in the same folder.
+4. Add a row to the Skills table in this README.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| Skill does not appear after install | Check the folder is `~/.claude/skills/<skill-name>/SKILL.md` (one level deep), and restart Claude Code if the `skills` folder was just created. |
+| Project init says templates are missing | You copied only `SKILL.md`. Copy the whole `thanapon-project-init` folder, including `templates/`. |
+| Hooks do nothing | Confirm `.claude/settings.json` contains the `hooks` block and that the script paths exist. Run the command from the settings by hand. |
+| bash hook reports `jq` is required | Install `jq`, or re-run project init and choose Node. |
+| Prompts blocked at the limit | Run `/compact` or `/clear`. |
+| `/plugin` is not recognized | Update Claude Code, or use a manual install method. |
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).

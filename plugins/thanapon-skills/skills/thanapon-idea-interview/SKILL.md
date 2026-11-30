@@ -1,37 +1,57 @@
 ---
 name: thanapon-idea-interview
-description: Interview the user about a project idea, one question at a time with y/n answers, until idea, goal, stack, features and user scenarios are all clear. Use when the user has a new or vague project idea, says "grill me" or "interview me about my idea", or before running thanapon-project-init.
+description: Relentless interview that turns a vague project idea into a clear, written brief (idea-brief.md). Use when the user has a new project idea, says "interview me", or before running thanapon-project-init. Questions are answered by option number.
 ---
 
-# Thanapon Idea Interview
+Interview the user until the idea is fully clear, even if they start with one vague sentence. Every question has **numbered options** and the user answers with **numbers**.
 
-Turn a fuzzy idea into a complete, unambiguous project brief by interviewing the user relentlessly. The user should only need to answer `y` or `n` (or pick a letter) for almost every question.
+## How it works
 
-## Rules
+Map the idea as a **design tree**: every decision branches into decisions that hang off it. Work it in **rounds**. The **frontier** is every decision whose prerequisites are already settled. Ask the whole frontier in one round (usually 2-5 questions), then wait. A question that depends on another open question in the same round belongs to a later round.
 
-1. One question at a time. Never send a list of questions.
-2. Every question has 2-4 concrete options. Mark your recommended option `(recommended)`. The user replies `y` to accept it, `n` to reject it, or a letter to choose another option. Free text is always accepted.
-3. After `n`, ask one follow-up that narrows down what the user wants. Never leave a rejection unresolved.
-4. For goal, scope and success questions, ask without a recommended option so the user's intent is not anchored.
-5. Explore the project folder instead of asking when files already hold the answer.
-6. Drive deep. Walk every branch of the decision tree. When an answer opens a new question, resolve it before moving on. Challenge vague words ("simple", "fast", "users") and ask what they concretely mean.
-7. Surface contradictions with earlier answers and ask which one wins.
-8. Keep each message short: the question, the options, nothing else.
-9. If the user says "wrap up" or "good enough", stop asking, list what is still unanswered as open questions, and go to Finishing.
+### Round format
 
-## Required coverage
+```
+❓ **Q1** - **<short title>**: <question>
 
-Do not finish until all four are answered:
+1. <option>
+2. <option>
+3. <option>
+4. Other - type your own
 
-1. Project idea + goal: what it is, who it is for, the problem it solves, what success looks like, what is out of scope.
-2. Stack: language, framework, database, hosting, auth, key libraries, constraints.
-3. Features: the full list, split into must-have (MVP), should-have and later. One sentence each.
-4. User case scenarios: written as "User must be able to ... so that ...". For every must-have feature cover the happy path, empty states and failure cases.
+➡ Recommended: 2 - <one-line reason>
+```
 
-Also cover anything that would block implementation: data model, integrations, non-functional needs, deployment, and whether the project has an API, a database, tests and a deploy target (thanapon-project-init uses these to decide which docs to create).
+- 2-4 concrete options plus a final "Other - type your own". Always numbered.
+- The user replies compactly, e.g. `1:2, 2:1, 3: needs offline mode`. A bare `ok` or `all recommended` accepts every recommendation in the round.
+- **Hide the `➡ Recommended` line on goal and scope questions** (what are we building, who for, what is out of scope). Recommendations anchor. Show it for stack and technical questions.
+- Word each question so "accept the recommendation" is a valid answer.
 
-## Finishing
+### Rules
 
-1. Read back a one-screen summary and ask `y` to confirm or `n` to revise.
-2. On `y`, write `idea-brief.md` in the project root with these sections: Idea and goal, Stack, Features (must-have, should-have, later), User case scenarios, Project traits (API, database, tests, deploy target: yes or no), Decisions log, Open questions.
-3. Tell the user the brief is saved and that `thanapon-project-init` can use it. Do not start scaffolding unless asked.
+1. **Rejections are never left open.** If the user picks "Other" or says none fit, ask one narrowing follow-up in the next round.
+2. **Facts are your job, not the user's.** If files, tools or the environment can answer a question, look it up yourself (use a sub-agent if the search is big) instead of asking. Never block the round on it; only dependent questions wait.
+3. **Be relentless.** Challenge vague words ("fast", "simple", "users"), walk every branch, and flag contradictions with earlier answers by quoting both.
+4. **Escape word.** If the user says `wrap up`, stop and go to Finish immediately, listing unresolved items under Open questions. After ~15 questions with no branch left open, offer to wrap up.
+5. Do not scaffold, write code or create files other than the final brief.
+
+## Must cover (at least)
+
+1. **Idea and goal** - what, for whom, why, what success looks like
+2. **Stack** - language, framework, hosting, data store (check existing files first). Also settle whether the project has an API, a database, tests and a deploy target, because `thanapon-project-init` uses these to decide which docs to create.
+3. **Features** - split into must / should / later
+4. **User case scenarios** - each written as:
+   `User must be able to <action> so that <outcome>.`
+   plus a testable line: `Done when: <observable condition>.`
+   Example: *User must be able to press a button so that an answer comes out. Done when: pressing the button shows an answer within 2 seconds.*
+5. Data model, integrations, non-functional needs (performance, privacy, offline), deployment
+
+## Finish
+
+The session is done when the frontier is empty: every branch visited, nothing silently assumed.
+
+1. Read back a short summary of every section.
+2. Ask: `1. Looks right, write it  2. Change something` (type what).
+3. On 1, write `idea-brief.md` in the project root with these sections:
+   `# Idea and goal`, `# Stack` (including the API / database / tests / deploy target answers), `# Features` (Must / Should / Later), `# User case scenarios`, `# Decisions log` (decision - reason), `# Open questions`.
+4. Tell the user the next step: run `thanapon-project-init`, which reads `idea-brief.md`. Do not start it yourself.
