@@ -1,0 +1,13 @@
+{
+  "name": "{{COLLECTION}}",
+  "owner": {
+    "name": "{{OWNER}}"
+  },
+  "plugins": [
+    {
+      "name": "{{COLLECTION}}",
+      "source": "./plugins/{{COLLECTION}}",
+      "description": "{{TAGLINE}}"
+    }
+  ]
+}

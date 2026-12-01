@@ -1,7 +1,7 @@
 {
   "name": "thanapon-skills",
-  "description": "Thanapon's personal collection of Claude Code skills: thanapon-idea-interview, thanapon-project-init",
-  "version": "1.2.0",
+  "description": "Thanapon's personal collection of Claude Code skills: thanapon-idea-interview, thanapon-project-init, thanapon-skill-creator",
+  "version": "1.3.0",
   "author": {
     "name": "Thanapon"
   }

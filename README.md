@@ -11,6 +11,8 @@ A container repo for the [Claude Code](https://code.claude.com) skills I build f
 - [Repository layout](#repository-layout)
 - [Adding a skill](#adding-a-skill)
 - [Troubleshooting](#troubleshooting)
+- [Changelog](#changelog)
+- [Credits](#credits)
 - [License](#license)
 
 ## Skills
@@ -19,8 +21,19 @@ A container repo for the [Claude Code](https://code.claude.com) skills I build f
 |-------|---------|
 | `thanapon-idea-interview` | Turns a vague idea into a written brief (`docs/plan/brief.md`) by interviewing you in rounds of numbered-option questions. |
 | `thanapon-project-init` | Scaffolds a project with tiered context so Claude loads little at startup, and installs hooks that keep context under 400k tokens. |
+| `thanapon-skill-creator` | Builds a new skill inside a skills collection repo, and creates the collection (plugin, README, CHANGELOG, license) if you have none. |
 
 They work alone, but are designed as a pair: the interview writes `docs/plan/brief.md`, and project init reads it to decide which files the project needs.
+
+### thanapon-skill-creator
+
+Finds your skills collection (current folder, parents, children) and asks whether to use it, or scaffolds a new one. It then interviews you in numbered-option rounds, drafts the skill under the rule "detailed while concise", validates it with `scripts/validate.py`, and updates the README table, CHANGELOG and plugin version. It never pushes.
+
+Run the validator yourself from the repository root:
+
+```
+python plugins/thanapon-skills/skills/thanapon-skill-creator/scripts/validate.py .
+```
 
 ### thanapon-idea-interview
 
@@ -243,6 +256,11 @@ plugins/thanapon-skills/
 └── skills/
     ├── thanapon-idea-interview/
     │   └── SKILL.md
+    ├── thanapon-skill-creator/
+    │   ├── SKILL.md
+    │   ├── references/                    skill rules, README style, changelog rules
+    │   ├── templates/                     collection and skill templates
+    │   └── scripts/validate.py            finds and validates a collection
     └── thanapon-project-init/
         ├── SKILL.md
         └── templates/
@@ -250,6 +268,7 @@ plugins/thanapon-skills/
             ├── docs/                      tier 2 and tier 3 templates
             ├── hooks/                     session-start and token-guard (js, sh, ps1)
             └── settings/                  settings.json per hook language
+CHANGELOG.md                               what changed in each commit
 LICENSE
 README.md
 ```
@@ -259,7 +278,9 @@ README.md
 1. Create `plugins/thanapon-skills/skills/<skill-name>/SKILL.md`.
 2. Start the file with frontmatter containing `name` (matching the folder) and `description` (what it does and when to use it).
 3. Put any supporting files in the same folder.
-4. Add a row to the Skills table in this README.
+4. Add a row to the Skills table in this README, add a [CHANGELOG](CHANGELOG.md) entry, and bump the plugin version.
+
+Or ask Claude to run `thanapon-skill-creator`, which does all of this and validates the result.
 
 ## Troubleshooting
 
@@ -271,6 +292,17 @@ README.md
 | bash hook reports `jq` is required | Install `jq`, or re-run project init and choose Node. |
 | Prompts blocked at the limit | Run `/compact` or `/clear`. |
 | `/plugin` is not recognized | Update Claude Code, or use a manual install method. |
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## Credits
+
+- Context tiers: ["Stop Wasting Tokens: How to Optimize Claude Code Context by 60%"](https://medium.com/@jpranav97/stop-wasting-tokens-how-to-optimize-claude-code-context-by-60-bfad6fd477e5).
+- Skill-building tips: ["9 Tips for Building Claude Agent Skills"](https://medium.com/@tahirbalarabe2/9-tips-for-building-claude-agent-skills-3bca85c47a26).
+- README style: [How to Write a Good README File](https://www.freecodecamp.org/news/how-to-write-a-good-readme-file/), freeCodeCamp.
+- Skill testing ideas: Anthropic's [skill-creator](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/skill-creator/skills/skill-creator/SKILL.md).
 
 ## License
 
