@@ -1,10 +1,10 @@
 # token-guard: tracks context size and enforces a hard limit.
 # Hook mode (UserPromptSubmit, PreToolUse): logs and blocks at the limit.
 # Statusline mode (stdin has context_window, no hook_event_name): prints usage.
-$limit = 150000
+$limit = 400000
 if ($env:CLAUDE_TOKEN_LIMIT) { $limit = [int]$env:CLAUDE_TOKEN_LIMIT }
-$warn1 = 100000
-$warn2 = 130000
+$warn1 = [int]($limit * 2 / 3)
+$warn2 = [int]($limit * 13 / 15)
 
 function K($n) { return ([math]::Round($n / 1000)).ToString() + 'k' }
 

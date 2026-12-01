@@ -10,6 +10,7 @@ Stack: {{TECH_LINE}}
 3. Never bulk-read (`cat docs/*`, several docs or folders "just in case"). Search first, then read the part you need.
 4. docs/reference/ and .claude/ stay closed unless the task is about them.
 5. When you add, move or remove a folder or doc, update the maps below in the same change.
+6. Status questions: use docs/plan/roadmap.md, `git log -5` and one test run. Do not read source files to verify. Send broad code exploration to a subagent, and trim long command output with `head` or `grep`.
 
 ## Critical Rules
 {{CRITICAL_RULES: numbered, 4-7 rules, the most important first}}

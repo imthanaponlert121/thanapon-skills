@@ -1,11 +1,11 @@
 ---
 name: thanapon-project-init
-description: Initialize a new project repo for Claude with tiered context (small always-loaded CLAUDE.md, on-demand docs, link-only reference) plus a token guard that blocks context above 150k. Use at the start of every new project, or when the user says "init project".
+description: Initialize a new project repo for Claude with tiered context (small always-loaded CLAUDE.md, on-demand docs, link-only reference) plus a token guard that blocks context above 400k. Use at the start of every new project, or when the user says "init project".
 ---
 
 # Thanapon Project Init
 
-Scaffold a repo so Claude loads about 800 tokens at startup, reads docs only when the task needs them, and can never run past 150k tokens of context. The method is the tiered context approach from "Stop Wasting Tokens: How to Optimize Claude Code Context by 60%" (Jpranav, Medium). Everything not in that method is out of scope, except the token guard.
+Scaffold a repo so Claude loads about 800 tokens at startup, reads docs only when the task needs them, and can never run past 400k tokens of context. The method is the tiered context approach from "Stop Wasting Tokens: How to Optimize Claude Code Context by 60%" (Jpranav, Medium). Everything not in that method is out of scope, except the token guard.
 
 Tiering only works if the project itself says what not to read. So every project gets physical folders per tier, read rules in `CLAUDE.md`, and a linked map of every folder.
 
@@ -64,7 +64,7 @@ Fill every `{{PLACEHOLDER}}` in the templates from the brief or the user's answe
 
 CLAUDE.md rules:
 - Keep the template's section order. Copy the Context Rules word for word.
-- Critical rules are numbered. Base set to adapt: never commit secrets, run tests before committing, never force-push to main, review database migrations before deploying, run type checks. Drop rules that do not apply. Add this rule: "Context is limited to 150k tokens by .claude/hooks/token-guard. Run /compact when warned."
+- Critical rules are numbered. Base set to adapt: never commit secrets, run tests before committing, never force-push to main, review database migrations before deploying, run type checks. Drop rules that do not apply. Add this rule: "Context is limited to 400k tokens by .claude/hooks/token-guard. Run /compact when warned."
 - Folder Map: one row, with a link, for **every** project folder, including nested ones such as `docs/plan/`, `docs/guides/` and `app/routes/`. Skip only generated, vendor and tool folders (`.git`, `node_modules`, `.venv`, `__pycache__`, `.pytest_cache`, `dist`, `build`). List `.claude/` as one row.
 - If that is more than about 25 rows, keep the top two levels in `CLAUDE.md`, write a `README.md` in each folder that has deeper ones listing and linking them, and link the row to that README. Never put a README inside `.claude/`.
 - Docs table: one row, with a link, for every doc in `docs/plan/` and `docs/guides/`, plus `docs/INDEX.md` and `docs/QUICK_REF.md`, each with a specific "Read when". Files in `docs/reference/` are linked from `docs/INDEX.md` only.
@@ -72,14 +72,14 @@ CLAUDE.md rules:
 - Each fact lives in one file. Do not copy rules or tables between `CLAUDE.md`, `QUICK_REF.md` and guides.
 - Link only to things that exist.
 
-Other docs: `INDEX.md`, `QUICK_REF.md` and `plan/*.md` use their own templates. Guides use `templates/docs/TOPIC.md`. Troubleshooting uses `templates/docs/troubleshooting/TOPIC.md`.
+Other docs: `INDEX.md`, `QUICK_REF.md` and `plan/*.md` use their own templates. `plan/brief.md` and `plan/roadmap.md` must each stay at 500-1,000 tokens (characters divided by 4, ceiling 1,000) and follow the templates' line limits. Move overflow such as assumption lists, design notes and long risk write-ups to `docs/reference/` and link it from `docs/INDEX.md`. Guides use `templates/docs/TOPIC.md`. Troubleshooting uses `templates/docs/troubleshooting/TOPIC.md`.
 
 ## Existing projects
 
 Use this when the project already has files, including one set up by an earlier version of this skill.
 
 1. List folders and docs by name and size. Read only headings or the first lines, enough to classify each doc.
-2. Propose a move table (old path, new path): requirements go to `docs/plan/brief.md`; development plans and status (such as `docs/PLAN.md`) to `docs/plan/roadmap.md`; how-to docs to `docs/guides/`; troubleshooting and old notes to `docs/reference/`. `README.md`, `LICENSE`, `CONTRIBUTING.md` and source code stay where they are.
+2. Propose a move table (old path, new path): requirements go to `docs/plan/brief.md`; development plans and status (such as `docs/PLAN.md`) to `docs/plan/roadmap.md`, rewritten to the template's size limits with the remainder in `docs/reference/`; how-to docs to `docs/guides/`; troubleshooting and old notes to `docs/reference/`. `README.md`, `LICENSE`, `CONTRIBUTING.md` and source code stay where they are.
 3. Wait for `y/n`. Move with `git mv` for tracked files, plain move otherwise. Never delete or merge content without asking.
 4. Fix every link and path that pointed at a moved file, including in code comments and hooks.
 5. If `CLAUDE.md` exists, show the new version and ask before replacing it. Keep the project's own rules.
@@ -94,18 +94,18 @@ Use this when the project already has files, including one set up by an earlier 
 What the token guard does:
 - Reads the latest usage from the session transcript and takes current context as input + cache creation + cache read + output tokens.
 - Logs each prompt's token count to `.claude/token-log.jsonl`.
-- `UserPromptSubmit`: warns at 100k and 130k, blocks the prompt at 150k. `/compact` and `/clear` are always allowed through.
-- `PreToolUse`: blocks tool calls at 150k.
+- `UserPromptSubmit`: warns at 267k and 347k, blocks the prompt at 400k. `/compact` and `/clear` are always allowed through.
+- `PreToolUse`: blocks tool calls at 400k.
 - Status line shows live usage against the limit.
-- `CLAUDE_TOKEN_LIMIT` overrides the 150k limit.
+- `CLAUDE_TOKEN_LIMIT` overrides the 400k limit.
 
-Limits to state to the user: a hook cannot shrink context, and one large tool result can pass 150k inside a single turn before any hook runs.
+Limits to state to the user: a hook cannot shrink context, and one large tool result can pass 400k inside a single turn before any hook runs.
 
 ## Step 5: Verify
 
 1. Pipe a sample hook payload into the installed `token-guard` and confirm exit code 0 under the limit, exit code 2 at or above it. Build the payload from a temporary transcript file.
 2. If the settings command uses `$CLAUDE_PROJECT_DIR` and the test fails on the user's shell, switch the command to a path relative to the project root and re-test.
-3. Estimate CLAUDE.md startup tokens as characters divided by 4. Target under 800, hard ceiling 1,000. If over, shorten descriptions and troubleshooting first; never drop folder rows or context rules.
+3. Estimate CLAUDE.md startup tokens as characters divided by 4. Target under 800, hard ceiling 1,000. If over, shorten descriptions and troubleshooting first; never drop folder rows or context rules. Do the same for `docs/plan/brief.md` and `docs/plan/roadmap.md` (ceiling 1,000 each): cut wording first, then move overflow to `docs/reference/`.
 4. List the real folders with a command and compare against the Folder Map. Every folder must be covered, directly or through a folder README.
 5. Confirm every link in CLAUDE.md, INDEX.md and folder READMEs points to something that exists, and that no `{{` placeholder or `@` import remains.
 6. If `git` is available and the folder is not a repo, offer `git init`.

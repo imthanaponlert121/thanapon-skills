@@ -52,6 +52,13 @@ The session is done when the frontier is empty: every branch visited, nothing si
 
 1. Read back a short summary of every section.
 2. Ask: `1. Looks right, write it  2. Change something` (type what).
-3. On 1, write `docs/plan/brief.md`, creating the folders if needed. If that file already exists, ask whether to update or replace it. Use these sections:
-   `# Idea and goal`, `# Stack` (including the API / database / tests / deploy target answers), `# Features` (Must / Should / Later), `# User case scenarios`, `# Decisions log` (decision - reason), `# Open questions`.
+3. On 1, write `docs/plan/brief.md`, creating the folders if needed. If that file already exists, ask whether to update or replace it. Keep it **compact: 500-1,000 tokens (about 2,000-4,000 characters), never more.** Sections, in this order:
+   - `# Idea and goal`: max 3 sentences, plus an `Out of scope:` line.
+   - `# Stack`: one line per layer, plus API / database / tests / deploy target as yes or no.
+   - `# Features`: Must / Should / Later, one numbered line each (`F1 ...`), 12 words max.
+   - `# User case scenarios`: max 10, one line each: `S1 (F1): User must be able to <action> so that <outcome>. Done when: <observable condition>.` Fold failure and empty cases into the same line.
+   - `# Decisions log`: `decision - reason`, max 10 lines.
+   - `# Open questions`: max 5 lines, or `None`.
+
+   Write terse fragments, not paragraphs. Merge scenarios that share an outcome. Anything that does not fit (long rationale, option comparisons, edge-case lists) goes to `docs/reference/brief-notes.md`, linked from the brief in one line. After writing, count characters divided by 4. If it is over 1,000, shorten, move the overflow, and count again.
 4. Tell the user the next step: run `thanapon-project-init`, which reads `docs/plan/brief.md`. Do not start it yourself.

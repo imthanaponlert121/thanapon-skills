@@ -18,7 +18,7 @@ A container repo for the [Claude Code](https://code.claude.com) skills I build f
 | Skill | Purpose |
 |-------|---------|
 | `thanapon-idea-interview` | Turns a vague idea into a written brief (`docs/plan/brief.md`) by interviewing you in rounds of numbered-option questions. |
-| `thanapon-project-init` | Scaffolds a project with tiered context so Claude loads little at startup, and installs hooks that keep context under 150k tokens. |
+| `thanapon-project-init` | Scaffolds a project with tiered context so Claude loads little at startup, and installs hooks that keep context under 400k tokens. |
 
 They work alone, but are designed as a pair: the interview writes `docs/plan/brief.md`, and project init reads it to decide which files the project needs.
 
@@ -216,21 +216,21 @@ Installed by `thanapon-project-init` into each project. It tracks how large the 
 
 | Context size | Behavior |
 |--------------|----------|
-| under 100k | silent |
-| 100k and above | notice shown to you |
-| 130k and above | stronger warning |
-| 150k and above | new prompts and tool calls are blocked until you run `/compact` or `/clear` |
+| under 267k | silent |
+| 267k and above (two-thirds of the limit) | notice shown to you |
+| 347k and above (13/15 of the limit) | stronger warning |
+| 400k and above | new prompts and tool calls are blocked until you run `/compact` or `/clear` |
 
 - Current context is read from the session transcript as input + cache creation + cache read + output tokens of the latest response. Subagent traffic is ignored.
 - Each prompt's count is appended to `.claude/token-log.jsonl`.
 - The status line shows live usage against the limit.
 - `/compact` and `/clear` are always allowed through.
-- Set the `CLAUDE_TOKEN_LIMIT` environment variable to change the 150k limit.
+- Set the `CLAUDE_TOKEN_LIMIT` environment variable to change the 400k limit.
 - It runs from `UserPromptSubmit` and `PreToolUse` hooks, registered in `.claude/settings.json`. Copying the scripts alone does nothing; they must be registered.
 
 Limits you should know about:
 
-- A hook cannot shrink context. One large tool result can push a single turn past 150k before any hook runs.
+- A hook cannot shrink context. One large tool result can push a single turn past 400k before any hook runs.
 - The bash version needs `jq`. Without it the hook reports an error and does not enforce the limit.
 - The PowerShell scripts have not been tested on every Windows setup. If a hook command fails because `$CLAUDE_PROJECT_DIR` does not expand in your shell, switch the command in `.claude/settings.json` to a path relative to the project root.
 

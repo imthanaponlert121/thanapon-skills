@@ -4,9 +4,9 @@
 # Statusline mode (stdin has context_window, no hook_event_name): prints usage.
 set -u
 
-LIMIT="${CLAUDE_TOKEN_LIMIT:-150000}"
-WARN_1=100000
-WARN_2=130000
+LIMIT="${CLAUDE_TOKEN_LIMIT:-400000}"
+WARN_1=$(( LIMIT * 2 / 3 ))
+WARN_2=$(( LIMIT * 13 / 15 ))
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "token-guard: jq is required but not installed" >&2
