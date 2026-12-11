@@ -19,4 +19,5 @@ Guides for the thanapon-skills collection. Start with the overview in the [main 
 | `thanapon-dev-plan` | [skills/thanapon-dev-plan.md](skills/thanapon-dev-plan.md) |
 | `thanapon-github-ready` | [skills/thanapon-github-ready.md](skills/thanapon-github-ready.md) |
 | `thanapon-skill-creator` | [skills/thanapon-skill-creator.md](skills/thanapon-skill-creator.md) |
+| `thanapon-setup` | [skills/thanapon-setup.md](skills/thanapon-setup.md) |
 | `ask-thanapon` | [skills/ask-thanapon.md](skills/ask-thanapon.md) |

@@ -15,6 +15,7 @@ Local path is relative to the repo root. Raw URL base (repo root, no `/docs`): `
 | Dev plan | `docs/skills/thanapon-dev-plan.md` | five stages, re-running, approval |
 | GitHub ready | `docs/skills/thanapon-github-ready.md` | README, CI, templates, gh commands |
 | Skill creator | `docs/skills/thanapon-skill-creator.md` | building a skill, validator |
+| Setup | `docs/skills/thanapon-setup.md` | ecosystem, knowledge tree, data, files, checker |
 | Ask thanapon | `docs/skills/ask-thanapon.md` | this skill |
 
 Fetch example: `curl -s https://raw.githubusercontent.com/imthanaponlert121/thanapon-skills/master/docs/installation.md`.

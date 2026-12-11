@@ -2,6 +2,12 @@
 
 One entry per commit. Versions follow `major.minor.patch` and match `plugin.json`.
 
+## 1.7.0 - 2026-12-12
+
+### Added
+- `thanapon-setup`: builds one hub folder for all of the user's work areas. Runs `thanapon-project-init` at the hub root, then adds each chosen area (writing, email, client files, code project, research, or custom) with its own index. Code projects are scaffolded by `thanapon-project-init` inside their area.
+- `scripts/check_ecosystem.py`: checks the hub scaffold, the root index, each area's index, data and files, links, placeholders and the hub `CLAUDE.md` token estimate.
+
 ## 1.6.0 - 2026-12-11
 
 ### Added
