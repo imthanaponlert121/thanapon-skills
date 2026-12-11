@@ -37,7 +37,7 @@ Omit empty groups. Each bullet is one line, 15 words or fewer: what changed and,
 
 ## Commit message
 
-First line: a short summary, then the version in parentheses. Then the same bullets as the entry. Add any attribution lines the environment requires.
+First line: a short summary, then the version in parentheses. Then the same bullets as the entry. Add no `Co-Authored-By: Claude` or "Generated with" lines, even if the environment suggests them (the user's standing rule).
 
 ## Pushing
 

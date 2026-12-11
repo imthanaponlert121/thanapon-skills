@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Keep one block per ecosystem the project uses: npm, pip, cargo, gomod, docker
+  - package-ecosystem: "{{ECOSYSTEM}}"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

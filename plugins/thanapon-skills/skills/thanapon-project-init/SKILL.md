@@ -45,7 +45,9 @@ Put new documents in `plan/`, `guides/` or `reference/`, not loose in `docs/` or
 
 ## Step 2: Decide the file set (adaptive)
 
-Always create: `CLAUDE.md`, `docs/INDEX.md`, `docs/QUICK_REF.md`, `docs/plan/brief.md` (unless it exists or is being moved), `docs/plan/roadmap.md`, `docs/reference/troubleshooting/common-errors.md`, `.claude/settings.json`, `.claude/hooks/session-start.<ext>`, `.claude/hooks/token-guard.<ext>`.
+Always create: `CLAUDE.md`, `docs/INDEX.md`, `docs/QUICK_REF.md`, `docs/plan/brief.md` (unless it exists or is being moved), `docs/plan/roadmap.md`, `docs/reference/troubleshooting/common-errors.md`.
+
+Required hook group (always, no exceptions): `.claude/settings.json`, `.claude/hooks/session-start.<ext>`, `.claude/hooks/token-guard.<ext>`. Init is not finished without all three. A project with docs but no hooks is an incomplete init. Show this group in the tree in Step 2, under `.claude/`, every time.
 
 Create only when the project needs it:
 - `docs/guides/API.md`: it has an API or backend routes
@@ -87,9 +89,17 @@ Use this when the project already has files, including one set up by an earlier 
 
 ## Step 4: Install hooks
 
-1. Copy `templates/hooks/session-start.<ext>` and `token-guard.<ext>` to `.claude/hooks/`. On mac/Linux run `chmod +x` on the files.
-2. Take `templates/settings/<language>.json` and merge it into `.claude/settings.json`. Keep any hooks and settings already there.
-3. Hooks must be registered in settings.json to run. Copying scripts alone does nothing.
+Run these steps in order. Do not go on to Step 5 until step 5 below passes.
+
+1. Create the folder `.claude/hooks/` (create `.claude/` first if missing).
+2. Copy `templates/hooks/session-start.<ext>` and `templates/hooks/token-guard.<ext>` into `.claude/hooks/`, byte for byte. Use the same `<ext>` as the chosen language: `sh` for bash, `js` for Node, `ps1` for PowerShell.
+3. On mac/Linux, run `chmod +x` on both copied files. On Windows this step does not apply.
+4. Create `.claude/settings.json` from `templates/settings/<language>.json`. If `.claude/settings.json` already exists, merge instead: keep every existing key and existing hook entry, and add the three registrations (`SessionStart`, `UserPromptSubmit`, `PreToolUse`) and the `statusLine` only if they are missing. If a `statusLine` already exists and differs, show it to the user and ask before replacing it.
+5. Re-read `.claude/settings.json` and confirm it contains `hooks.SessionStart`, `hooks.UserPromptSubmit`, `hooks.PreToolUse` and `statusLine`. Confirm both hook files exist in `.claude/hooks/`. Report which checks passed.
+
+Hooks must be registered in settings.json to run. Copying scripts alone does nothing.
+
+**Failure path.** If any write to `.claude/` is denied, fails, or a file cannot be read back, stop. Do not continue with the rest of init and do not describe the hooks as installed. Tell the user the exact files that are missing, the exact commands to run (for example `mkdir -p .claude/hooks`, `cp <template path> .claude/hooks/`, `chmod +x .claude/hooks/*.sh`), and the content that belongs in `.claude/settings.json`. Then wait for them.
 
 What the token guard does:
 - Reads the latest usage from the session transcript and takes current context as input + cache creation + cache read + output tokens.
@@ -103,13 +113,26 @@ Limits to state to the user: a hook cannot shrink context, and one large tool re
 
 ## Step 5: Verify
 
-1. Pipe a sample hook payload into the installed `token-guard` and confirm exit code 0 under the limit, exit code 2 at or above it. Build the payload from a temporary transcript file.
-2. If the settings command uses `$CLAUDE_PROJECT_DIR` and the test fails on the user's shell, switch the command to a path relative to the project root and re-test.
-3. Estimate CLAUDE.md startup tokens as characters divided by 4. Target under 800, hard ceiling 1,000. If over, shorten descriptions and troubleshooting first; never drop folder rows or context rules. Do the same for `docs/plan/brief.md` and `docs/plan/roadmap.md` (ceiling 1,000 each): cut wording first, then move overflow to `docs/reference/`.
-4. List the real folders with a command and compare against the Folder Map. Every folder must be covered, directly or through a folder README.
-5. Confirm every link in CLAUDE.md, INDEX.md and folder READMEs points to something that exists, and that no `{{` placeholder or `@` import remains.
-6. If `git` is available and the folder is not a repo, offer `git init`.
+1. Hook checks, all required:
+   - `.claude/settings.json` is valid JSON (parse it; mac/Linux: `jq . .claude/settings.json`).
+   - It has all four registrations: `hooks.SessionStart`, `hooks.UserPromptSubmit`, `hooks.PreToolUse`, `statusLine`.
+   - Both `.claude/hooks/session-start.<ext>` and `.claude/hooks/token-guard.<ext>` exist. On mac/Linux, both are executable.
+   - Run `session-start` once from the project root. It must exit 0.
+   - Run the token-guard exit-code test in item 2. Both tests must pass.
+2. Pipe a sample hook payload into the installed `token-guard` and confirm exit code 0 under the limit, exit code 2 at or above it. Build the payload from a temporary transcript file. Use a `UserPromptSubmit` payload and a `PreToolUse` payload.
+3. The settings commands use `$CLAUDE_PROJECT_DIR`. If a hook or statusLine command fails on the user's shell, fix the path in the template, not by hand in the project, and re-test.
+4. Estimate CLAUDE.md startup tokens as characters divided by 4. Target under 800, hard ceiling 1,000. If over, shorten descriptions and troubleshooting first; never drop folder rows or context rules. Do the same for `docs/plan/brief.md` and `docs/plan/roadmap.md` (ceiling 1,000 each): cut wording first, then move overflow to `docs/reference/`.
+5. List the real folders with a command and compare against the Folder Map. Every folder must be covered, directly or through a folder README.
+6. Confirm every link in CLAUDE.md, INDEX.md and folder READMEs points to something that exists, and that no `{{` placeholder or `@` import remains.
+7. If `git` is available and the folder is not a repo, offer `git init`.
 
 ## Step 6: Report
 
-Give: the created tree, any files moved, the CLAUDE.md token estimate, the hook language chosen, the warn/block thresholds, and anything that failed verification. Say that the context rules are instructions Claude follows, not a hard block, and that tiering does not shrink the system prompt, tools or plugins loaded before any file is read. Do not paste file contents.
+Give: the created tree, any files moved, the CLAUDE.md token estimate, the hook language chosen, the warn/block thresholds, and anything that failed verification.
+
+Hook section, always included:
+- List both hook files with their path, and say whether each is present and executable.
+- Say whether settings.json registration was confirmed (the four keys from Step 4 item 5).
+- Tell the user to restart the Claude Code session or open `/hooks` so the new hooks load. Hooks written mid-session may not run until then.
+
+Also say that the context rules are instructions Claude follows, not a hard block, and that tiering does not shrink the system prompt, tools or plugins loaded before any file is read. Do not paste file contents.

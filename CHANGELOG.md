@@ -2,6 +2,37 @@
 
 One entry per commit. Versions follow `major.minor.patch` and match `plugin.json`.
 
+## 1.6.0 - 2026-12-11
+
+### Added
+- `ask-thanapon`: answers questions about the collection from its docs.
+- `docs/`: install, how-to-use, settings, troubleshooting, adding a skill, one page per skill.
+- `thanapon-github-ready`: README format (overview, demo, requirements, install, docs links) and `docs/` templates.
+
+### Changed
+- Root README cut to an overview; technical detail moved to `docs/`.
+- No Claude co-author or "Generated with" lines in commits or PRs (`thanapon-skill-creator`, `thanapon-github-ready`).
+
+## 1.5.0 - 2026-12-11
+
+### Added
+- `thanapon-github-ready`: audits a repo and fills gaps for a production-grade GitHub project.
+- `audit.py` (stack, files, secrets check), file specs, README guide, `gh` commands, community and CI templates.
+
+## 1.4.0 - 2026-12-03
+
+### Added
+- `thanapon-dev-plan`: rewrites `docs/plan/roadmap.md` into five stages from the brief and existing files.
+- Stage menu (`stages.md`) and roadmap template, with GitHub tasks only when a remote exists.
+
+## 1.3.1 - 2026-12-02
+
+### Fixed
+- `thanapon-project-init`: hooks are a required group. Step 4 is an ordered checklist with a read-back check of `settings.json`, and a denied write to `.claude/` stops init with the exact commands needed.
+- Step 5 verifies valid JSON, all four registrations, executable scripts, a `session-start` run, and the token-guard exit codes.
+- Step 6 tells the user to restart the session or open `/hooks` so new hooks load.
+- Settings templates: statusLine commands use `$CLAUDE_PROJECT_DIR` instead of a path relative to the working directory.
+
 ## 1.3.0 - 2026-12-01
 
 ### Added

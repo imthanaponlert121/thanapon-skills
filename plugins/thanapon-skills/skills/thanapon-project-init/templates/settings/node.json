@@ -34,6 +34,6 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "node .claude/hooks/token-guard.js"
+    "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/token-guard.js\""
   }
 }
