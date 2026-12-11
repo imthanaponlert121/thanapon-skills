@@ -1,6 +1,6 @@
 # Doc map
 
-Local path is relative to the repo root. Raw URL base: `https://raw.githubusercontent.com/imthanaponlert121/thanapon-skills/master/docs`.
+Local path is relative to the repo root. Raw URL base (repo root, no `/docs`): `https://raw.githubusercontent.com/imthanaponlert121/thanapon-skills/master`. Fetch URL = base + `/` + the Page value, for example `.../master/docs/installation.md`.
 
 | Topic | Page | Typical questions |
 |-------|------|-------------------|
