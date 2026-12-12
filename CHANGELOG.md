@@ -2,6 +2,15 @@
 
 One entry per commit. Versions follow `major.minor.patch` and match `plugin.json`.
 
+## 1.8.0 - 2026-12-12
+
+### Changed
+- `thanapon-setup` creates all five standard areas without asking, scans existing files, and sorts them after a single `y/n`. Moves are logged in `docs/move-log.md`.
+- Code projects now sit together in `projects/` and are no longer scaffolded during setup.
+
+### Fixed
+- `check_ecosystem.py` no longer checks files inside code projects, with or without `.git`.
+
 ## 1.7.0 - 2026-12-12
 
 ### Added

@@ -21,7 +21,7 @@ Starting a project with Claude usually means re-explaining the idea, burning con
 | `thanapon-dev-plan` | Rewrites `docs/plan/roadmap.md` into five stages | [doc](docs/skills/thanapon-dev-plan.md) |
 | `thanapon-github-ready` | Audits a repo and fills README, docs, CI, templates, release | [doc](docs/skills/thanapon-github-ready.md) |
 | `thanapon-skill-creator` | Builds a new skill inside a skills collection | [doc](docs/skills/thanapon-skill-creator.md) |
-| `thanapon-setup` | Builds one hub for all your work areas: writing, email, client files, code projects | [doc](docs/skills/thanapon-setup.md) |
+| `thanapon-setup` | Builds one hub with every work area and sorts your existing files into it | [doc](docs/skills/thanapon-setup.md) |
 | `ask-thanapon` | Answers questions about using this collection | [doc](docs/skills/ask-thanapon.md) |
 
 The first three work as a chain: interview, then init, then plan. The others run on any repo at any time. See [how to use](docs/how-to-use.md).

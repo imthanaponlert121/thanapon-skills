@@ -30,8 +30,22 @@ def read(path):
     return path.read_text(encoding="utf-8-sig")
 
 
-def md_files(folder):
-    return [p for p in folder.rglob("*.md") if not (set(p.parts) & SKIP_DIRS)]
+def in_project(path, area):
+    """True if path is, or sits under, a code project nested inside the area.
+    Every folder directly in projects/ is a project, as is any nested folder
+    with .git or CLAUDE.md. The hub does not check anything inside one."""
+    while path != area:
+        if area.name == "projects" and path.parent == area and path.is_dir():
+            return True
+        if (path / ".git").exists() or (path.is_dir() and (path / "CLAUDE.md").is_file()):
+            return True
+        path = path.parent
+    return False
+
+
+def md_files(area):
+    return [p for p in area.rglob("*.md")
+            if not (set(p.relative_to(area).parts) & SKIP_DIRS) and not in_project(p, area)]
 
 
 def check_text(md, root):
@@ -60,15 +74,12 @@ def check_area(area, root):
     files = area / "files"
     if files.is_dir() and not (files / "MANIFEST.md").is_file():
         report("ERROR", f"{name}/files/MANIFEST.md", "missing")
-    # Every folder with notes needs an index. A nested code project (has its own
-    # CLAUDE.md) follows thanapon-project-init's rules instead, so it is skipped.
-    for folder in sorted(p for p in area.rglob("*") if p.is_dir()):
-        if set(folder.parts) & SKIP_DIRS or (folder / "CLAUDE.md").is_file():
-            continue
-        has_md = any(p.parent == folder for p in md_files(folder))
-        if has_md and not any((folder / n).is_file() for n in INDEX_NAMES):
+    # Every folder with notes needs an index.
+    notes = md_files(area)
+    for folder in sorted({p.parent for p in notes} - {area}):
+        if not any((folder / n).is_file() for n in INDEX_NAMES):
             report("ERROR", folder.relative_to(root), "folder has notes but no INDEX.md")
-    for md in md_files(area):
+    for md in notes:
         check_text(md, root)
 
 
